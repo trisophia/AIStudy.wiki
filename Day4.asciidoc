@@ -1,0 +1,1008 @@
+DN063
+講義全体の流れ
+
+Day4は強化学習　
+講師　大越さん　株式会社キスモ取締役
+
+Tensorflow
+Keras
+強化学習　などを勉強する
+
+Lesson4 のTensorflowのjupyter notebookを開く
+
+DN064
+tensorflow使い方
+なぜTFを使うのか
+
+これまでnumpyなどを使用して理論を勉強してきたが、
+実際はすでに作成されているライブラリ（TFなど）を利用して実装することが多い
+TF：Googleが開発したライブラリ、ユーザ数多い
+TFの次はKeras、PyTorchが続く
+実際にTFの実装を見る機会が一番多いだろう
+ドロップアウト、全結合NNをTFで見ていくとどのようになるか見ていきましょう
+
+TFは実装の仕方が今までのN.Nと異なる
+
+ソース
+4_1_tensorflow_codes_after.ipynb
+constant部分を見ていく
+a,bに定数1,2を定義してる
+bは3x2の行列と定義している
+cはnp.arange（整数を順に並べる）で２ｘ２の行列を指定している
+
+実行してみる
+a: 1
+b: [[2. 2.]
+ [2. 2.]
+ [2. 2.]]
+c: [[0. 1.]
+ [2. 3.]]
+
+ 最初のPrint文の結果は表示されない
+ →TFではセッションをRunした後にTensorというものが作られる。
+ →TensorオブジェクトをRunしたあとでないとオブジェクトの中身が生成されない
+
+ デバッグの際、注意！
+
+
+ placeholder（Tensorの）
+ 好きな値を入れられる箱のようなもの
+ 通常バッチごとに値をいれたりする際に定義される
+
+ x = tf.placeholder(dtype=tf.float32, shape=[None,3])
+
+ Noneは？で表示される
+ x: Tensor("Placeholder:0", shape=(?, 3), dtype=float32)
+
+ 値（配列）を代入する際は、feed_dictを使う
+ print('x:', sess.run(x, feed_dict={x:X[0].reshape(1,-1)}))
+ →X[0]の配列が入る
+
+ variables（Tensorの）
+ TFでは変数の定義にVariableというメソッドを呼ぶ
+ 値を更新する際は、assignというメソッドを使う
+ x = tf.Variable(1)
+print('x:', x)
+
+calc_op = x * a
+
+# xの値を更新
+update_x = tf.assign(x, calc_op)
+
+値を実際に入れるために変数を初期化
+init = tf.global_variables_initializer()
+これで値が入る（update_x（これもおそらくTensor）にも値が入る）
+
+initをするとまた初期化される
+
+次回TFを使った機会学習（線形回帰）
+
+DN065
+線形回帰
+
+try実行するとGenerationが進み、誤差が減っていく
+プロット（図形描画）がうまくいかないのは
+matplotlibのjitterの仕様であり、
+２回目に実行するか
+import matplotlib の下に
+%matplotlib inline と書いてあげるとうまくいく
+
+データの散布図と線形がみえる
+
+iters_num　学習回数を決める変数
+plot_interval 何学習ごとに誤差を表示するかを決める変数（１０だと１０学習ごと）
+
+データを生成
+１００の乱数を発生し、３ｘして２を加えて正解値を出している
+ノイズnoiseを加える（乱数にかける）
+ランダム関数自体は標準正規分布にのっとった乱数を発生する
+０．３をかけることで偏差を小さくする
+
+学習を行う
+placeholderを使う
+ｘをXt、dをdtというplaseholder（テンソル）に代入する
+
+傾き（重み）ｗ、切片（バイアス）ｂを両方ゼロで初期化する
+
+ｙとｄの誤差関数は平均２乗誤差とする
+Optimizer(学習率最適化)はgradient descent optimizer
+学習率は０．１
+
+以上で学習の準備
+
+TFの初期化
+トレーニングデータの準備
+
+sess.runの際にtrainを引数としている
+train=optimizer.minimize(loss)
+（なぜ必要？）
+feed_dict でTFを渡す
+
+最後にプロットする
+
+predict の結果ｗ=2.7、ｂ＝2.1　（正解とまあまあ近い）
+
+ノイズやｄの値を変更して線形回帰の式がどうかわるかみてみる
+#ノイズの小さくにすると傾きの予測精度があがる（当然？）
+→偏差が小さくなるので当然
+ノイズを戻してｗやｂを変えていくと、、
+#たぶん予測精度はそんなに変わらないと思う
+
+DN066
+非線形回帰
+
+データが直線でない（非線形）でない場合の予測
+実行してみる→誤差が学習が進むにつれ減少する
+
+ソースコードを読み解く
+大枠は線形回帰と同じだが、ｄの値が２次式（非線形）となっている
+→パラメータが４つ（係数ｘ３、切片ｘ１）→variable shapeを(4,1)
+初期化の際stddev 0.01の乱数を生成
+
+matmul・・・TFどうしの積を行うメソッド？
+
+学習率最適化はAdamに変更している
+学習率は0.001
+
+後は線形とおなじ流れ
+
+noiseやｄの値を変更してみる
+→ノイズを変更すると（偏差大きくすると）精度は少し落ちている（線形の時と同じ）
+→ノイズを戻してdの値を変えても値はうまく予測できている（線形の時と同じ）
+
+DN067
+演習問題
+
+try
+２次非線形式の予測問題
+非線形回帰のケースで式が変わるだけ（パラメータは3,1）
+
+iters_num＝30000、学習率0.01、OptimizerはAdamを使用
+inputlayerは３に変更
+
+DN068
+MNIST1
+
+MNISTの分類をやってみる
+（CNN）
+
+手書き文字データセットを使った分類
+ソースはafter.ipynbにある
+784は入力画像の28x28ピクセル
+中間層は１０要素（Day２と同様）
+バイアス加えてSoftmaxで出力する
+Softmaxなので誤差関数はクロスエントロピーを使う
+-tf.reduce_sum(d * tf.log(y), reduction_indices=[1])
+
+勾配降下法（GradientOptimizer）で誤差最小化
+plotintervalごとにaccuracy（正解率）の描画
+回答（ｄ）と予測値（ｙ）が合っている時（正解の時）Trueを保持し、その平均値をaccuracyとしている
+
+動かすと学習率があがって精度が８７％まできている
+
+codeで値を見てみる
+x_batch[0]、d_batch[0]
+を実行し中身を見れる
+.shapeで行列の型を見れる
+plt.imshow(x_batch[0].reshape(28,28))
+で画像を元に戻して見れる
+
+MNISTで１００万枚ほどのテストデータがある
+１層の構造で８７％くらいの精度になった
+
+次に３層の分類を行ってみる（精度向上する）
+→各隠れ層を２つ用意する
+→７８４→６００→３００→を通して１０の出力を得る構造を作っている
+
+隠れ層の数＋出力層の数分Variableを定義しなくてはならない
+隠れ層の活性化関数としてsigmoidを使う
+出力層へはDropout（一定のニューロンを遮断）→過学習を避けるため
+→Droprateを0.5とした
+→Dropout用にテンソルを用意する
+（実際には1−droprate の分出力を保持する実装になっている）
+
+出力層はSoftmaxを使う（→誤差はクロスエントロピー）
+OptimizerはAdams
+を使う→Trainiの際はMinimizeを行う
+
+Accuracyの計算の際はDropoutは行わない（なぜに？）
+
+実行すると９０％の精度となっている
+
+Try
+隠れ層の数を変えてみる
+→２００ずつあげてみると精度は９１％となった（スピードは遅くなる）
+
+DN069
+MNIST2
+
+パラメータの数を減らすと学習の速度は上がるが、精度は下がる
+（講義ではサイズをかなり上げたが、精度は９１％くらいだった。。あまり上げても精度上がらない？）
+中間層のサイズは精度と速度のトレードオフとなる
+
+Optimizerをいろいろ変えてみる（中間層は元に戻して）
+TFでは他にMomentum、Adagrad、RMSPropなども用意されてる
+
+初回：tf.train.AdamOptimizer(1e-4)
+２：tf.train.GradientDescentOptimizer(0.5)
+３：tf.train.MomentumOptimizer(0.1, 0.9)　（引数：学習率、モメンタム）
+４：tf.train.AdagradOptimizer(0.1)
+５：tf.train.RMSPropOptimizer(0.001)
+
+５が９６％で一番
+３が９４％の精度だった
+
+実際に比較する場合、学習回数を増やすと上がる場合がある。精度が頭打ちになった後に比較するのがよい
+
+
+CNNを使ったMNIST分類
+シンプル構造
+
+placeholderで７８４要素のテンソルを作った後、２８ｘ２８にReshapeしてximageに代入
+（最初から２８ｘ２８でできないのか？）
+W_conv1 = tf.Variable(tf.truncated_normal([5, 5, 1, 32], stddev=0.1))
+５ｘ５：フィルタサイズ
+１チャンネル→３２チャンネルに拡張
+→バイアスも３２要素用意する
+
+h_conv1 = tf.nn.relu(tf.nn.conv2d(x_image, W_conv1, strides=[1, 1, 1, 1], padding='SAME') + b_conv1)
+ストライド１、
+パディング Same→shapeが変わらないようにパディングを用意するという意味
+活性化関数としてReLUを通す
+
+h_pool1 = tf.nn.max_pool(h_conv1, ksize=[1, 2, 2, 1], strides=[1, 2, 2, 1], padding='SAME')
+max_poolで出力
+→ksize　２ｘ２、ストライド　２ｘ２
+
+２層目、３層目も同様
+
+W_fc1 = tf.Variable(tf.truncated_normal([7 * 7 * 64, 1024], stddev=0.1))
+max_poolの出力が７ｘ７ｘ６４のshapeとなっている
+→reshapeで１次元にし、同様にWを定義してvariabirityを定義してやる
+→matmulで内積を行いReLuを通した出力をアフィンの結果としている
+→その後DropOut
+
+→その後AffineしてSoftmaxを行ったものがこのCNNの出力
+
+TFでは
+tf.nn.conv2d　をつかって簡単にフィルターをパラメータを渡すだけで実装できる
+max_poolも tf.nn.max_poolを使って実装が楽になっている
+（numpyだと関数を実装していた）
+
+実行すると精度９５％まで上がっている
+（３００回繰り返しで精度９８％）
+
+dropoutrateを変えてみる
+→0.7だと精度下がった
+→0.1だと上がった
+
+DN070
+MNIST続き
+
+0.0→Dropoutなし→精度９６％（９８より下がった）
+→トレーニングの正解率なので参考程度
+→本来はテストイメージを入力として汎化性能を測るべき
+→DROPOUTがある方が汎化性能は上がる可能性ある
+
+DN071
+論文
+
+実装を行うに際し論文を参考にする
+State of the art(最先端の？) 一番精度の高い論文を読む
+
+画像認識の最新モデル
+・VGG
+・AlexNet
+・GoogleNet
+・ResNet
+・Yolo（物体認識）
+
+VGG16 arxiv と検索すると（アーカイブ検索）
+arxivのサイトにいけてPDF論文がタダで手に入る
+Abtractを読んで概要つかむ、Architectureをつかむ
+Resultで精度を見る
+
+Architecutureが実装において重要（ネットワーク構造など理解できる）
+活性化関数、フィルタサイズも見れる
+
+VGGになると有名なNWなので記事にもなっている（ブログなどがある）
+コードはGitで上がっている
+
+AlexNetでも同様に情報が入手できる
+pitorch alexnetで検索→pytorchでの実装が見つかる（Slimラッパーを利用）
+
+GoogleNetのアーカイブ→論文 Inceptionモジュールの実装方法の例
+
+ResNet・・・Deep Residual Learning For Image Recognition
+アーカイブ論文の例・・・スキップコネクションを使ったネットワークの例
+
+新しい論文では実装がないものもあるので自分で実装が必要
+C-Netの例・・・論文を読んで拡張のヒントとする
+
+ResNet−50、VGG16、 VGG19などはKerasアプリケーションで用意されている
+model＝ResNet50などど呼び出しが簡単
+
+Yoloもアーカイブがある
+Yoloではlossをカスタマイズしないといけない部分があったり、実装を再現するのは大変らしい
+Yoloオフィシャルサイトあり
+ダークネットの実装について読める→TFで書き換えて実装ができる
+SSDの方のTF？？
+
+Yolo v3
+ChainerでYoloが使えるよう用意されていたりする
+論文からの実装が大変な場合、すでに用意されているものをどう応用するかというアプローチが重要
+
+
+DN072
+例題解説
+JDLA提供の例題について
+
+・GoogleNetについて
+inception moduleの記述として誤っているもの
+inception module・・・異なるサイズの複数のフィルタで畳み込みを行うのが特徴
+→表現が改善される
+１ｘ１のフィルタも使われる
+回答
+aが誤り。パラメータは増えるがスパースな演算となる（Denseではない）
+
+・GoogleNetについて
+Lossの特徴として間違っているもの
+Loss・・・ネットワークから分岐させた部分でクラス分類を行うことが特徴である
+
+BatchNormalization・・・勾配消失対策。Auxiliary Classifiersを追加しなくても勾配消失を改善できる
+アンサンブル学習・・・複数の学習器を使って汎化性能を高めること。Auxiliary Classifiersは学習器の１つと見なせる。
+回答
+aが誤り。Auxiliary Classifiersが計算量を押さえるわけではない。
+
+・ResNetについて
+２０１５年Imageコンペティションでの最良モデル
+Facebookが開発→最近でも汎用的なところで使われている
+それまでのモデルと比べて層の深さが顕著な違い
+AlexNet　８層、VGG　１９層、GoogleNet　２２層
+ResNet→１５２層　層増やしてエラー率低下
+層を増やせばよいことは一般に知られている
+
+あ：勾配消失問題　によって以前のモデルは深いモデルを学習できなかった
+い：Identity mapping（恒等写像）・・・スキップコネクション　畳み込みを通した後の出力と 通す前の出力を足し合わせる→うまく残差を学習することができる
+
+・Residual Blockについて
+→スキップコネクションを搭載したものをResidual Blockという(スライドはBrock？)
+この導入によって解決されたものは？
+回答
+a：ブロックへの入力にこれ以上の変換が必要ない場合は重みが０、小さな変換が求められる場合は対応する小さな変動を見つけやすくする
+→これによって層を深くした場合でも学習に問題が起こることが減った
+
+・転移学習の例題
+誤ったものは？
+あ：ワンショット学習・・・画像をあるクラスに対して１枚用意したとき画像の特徴ベクトルを算出し、
+そのベクトルと近い、離れているという評価で学習する方法
+→転移学習の例ではない
+
+う・・・医師と看護師問題（精度はあっているが、訓練データが医師は大半は男性、看護師は大半女性だったので性別で判定しているモデルになっている）
+　　　　→実際のデータをあてはめて検証することが必要
+　　　　→正しいデータが必要
+え・・・敵対的ネットワーク（GAN）
+　　　　GAN・・・Generator（生成する）、Disciminator（分類する）
+　　　　GeneratorはDiscriminatorを騙す様にデータを生成する
+
+DN073
+例題解説２
+・一般物体検出アルゴリズムについて
+正しい記述を選ぶ
+a：正解　Yoloは  検出速度は高速だが画像内のオブジェクトが複数重なっている場合うまく検出できないことがある
+b：必ず２つの候補領域が生成される（最大２つではない）
+c：位置特定誤差と各クラスの確信度に対する２つの誤差の重み和　（単純和では無い）
+d：カテゴリの確率と２つの候補領域が出力される
+
+確認テスト
+以下を簡潔に述べる
+VGG・・・２０１４年モデル。Convolution、Convolution、Max_poolという単純なモデル。
+　　　　　パラメータは他の２モデルに比べて多い。
+GoogleNet・・・inception moduleを用いているのが特徴。１ｘ１の畳み込みを行う次元削減や
+　　　　　　　　　様々なフィルターサイズを使うことによるスパースも特徴。
+ResNet・・・スキップコネクションidenity moduleを使うことで残差接続を行い、
+　　　　　　　それによってより深い層での学習が可能。
+
+
+DN074
+Keras１
+
+Keras・・・TFのラッパーのライブラリ
+　　　　　　TFよりもCNNの実装が簡単に書けるが、柔軟性がない。
+　　　　　　基本的なものだったら簡単に書ける。
+　　　　　　初心者に使いやすいライブラリ
+　　　　　　ユーザ数はTFについで多い
+
+4_4_3のコードを開く
+
+Keras線形回帰
+d = 0.5 * x + 2 + np.random.normal(0, 0.05, (200,))
+→ノイズを足している
+
+実行してみる
+コードはシンプル
+Kerasの特徴・・・Placeholderを用意しなくてもよい
+　　　　　　　　　Variablesで変数定義しなくて良い
+＃たしかにTFの文法は面倒
+
+model = Sequential()
+モデルのベースを用意
+model.add(Dense(input_dim=1, output_dim=1))
+→Dense・・・全結合層のこと。
+これはDense全結合ネットワーク。
+これで１層のネットワークができていて、
+入力１次元（ｘ）、出力１次元（ｄ）となる。
+
+model.summary()
+モデルを表示
+ー＞
+Layer (type)                 Output Shape              Param #
+=================================================================
+dense_1 (Dense)              (None, 1)                 2
+=================================================================
+Total params: 2
+Trainable params: 2
+Non-trainable params: 0
+↑パラメータ数もわかる
+
+TFではOptimizerは別に定義し、Minimizeで実装していたが
+
+Kerasは以下でLossとOptimizerを引数で定義すればよい
+model.compile(loss='mse', optimizer='sgd')
+mse・・・２乗誤差
+sgd・・・隠れ付き勾配降下法
+adam・・・Adam（Optimizer）
+
+Keras OptimizerでGoogleで調べるとオプションが出てくる
+誤差についても同様（hinge？meanソース？）
+
+model.train_on_batch(x, d)
+学習を行う
+epochsというのを定義するとmodel.trainで繰り返し学習を行ったりもできる
+
+W, b = model.layers[0].get_weights()
+→０層目の重み、バイアスをこのようにとってこれる
+
+model.predict(x)
+モデルの予測値
+
+
+単純パーセプトロンの分類
+OR回路の実装
+
+np.random.seed(0)
+乱数を固定化（Seedで固定化）
+
+model.add(Dense(input_dim=2, units=1))
+インプット次元は２（００、０１、１０、１１）
+アウトプット次元は１（０、１）
+
+model.add(Activation('sigmoid'))
+シグモイド関数を活性化関数としている
+
+model.compile(loss='binary_crossentropy', optimizer=SGD(lr=0.1))
+クロスエントロピー、SDGを使う
+
+model.fit(X, T, epochs=30, batch_size=1)
+model.train_on_batch　ではなく　model_fitを使う
+→epochの定義ができる（何回学習を繰り返すのか）
+batchサイズは００、０１、１０、１１の４回
+４ｘ３０回のバッチトレーニングを行う
+
+実行してみる
+model.predict_classes(X, batch_size=1)
+ｙのClassを予測する
+
+DN075
+Keras2
+
+Tryをやる
+AND回路、XOR回路（排他的OR回路）
+
+np.random.seed(0)をnp.random.seed(1)に変更
+エポック数を100に変更
+AND回路, XOR回路に変更
+OR回路にしてバッチサイズを10に変更
+エポック数を300に変更しよう
+
+random seedを変えないと初期値が変わらないので学習の内容が変わらない
+→seedを変えると学習が変わっていく
+→seedを何パターンか変えて、その精度の平均をとる手法もある
+
+エポック数を変えると
+30→Loss2.794
+100→エポック数を増やすと学習ロスは基本減っていくが、汎化性能を考えて検証の精度が落ち無い程度に学習回数を増やすのが重要
+
+回路を変える（Outputのバイナリを変える）
+→AND回路うまく学習できている
+→XOR回路は学習できなかった（エポック数増やしてもだめ）
+　→XOR回路は線形分離ができない（パーセプトロンの問題）＆今回１層のニューラルネットワークだったので線形しか表現できなかった
+　→活性化関数をRelu（非線形）とする層を加えてやる（ニューロン（Unit）は５つ位にしてやる）
+model.add(Dense(input_dim=2, units=5, activation='relu'))　（追加）
+model.add(Dense(1))　　　　　　　　　　　　　　　　　　　　　　　　　（変更）
+
+バッチサイズを増やすと１回のエポックでの学習回数が減る（学習時間が下がる）
+学習の結果は変わらない
+
+バッチサイズは一般的には２の倍数で定義する
+→GPUの性能を引き出すことができる
+データ数が多い時バッチサイズを大きくする（学習時間を減らす）
+
+DN076
+irisの分類
+
+scikit-learnのドキュメント
+irisデータ・・・３種類の花を分類。４次元データ。
+iris.target.names
+iris.feature_names
+
+学習データ
+検証データ（テストデータ）
+を作成して学習していく
+
+sklearnのクロスバリデーション：train_test_splitを使うと
+ソースはsklearn.model_selection（名前が昔と変わった）
+from sklearn.model_selection import train_test_split
+
+x_train, x_test, d_train, d_test = train_test_split(x, d, test_size=0.2)
+→test_size:20%をテストデータとしている（残りは学習データ）
+→len(x_train),len(x_test)で確認できる
+
+model.add(Dense(12, input_dim=4))
+インプットの数４、中間層のサイズ１２
+model.add(Activation('relu'))
+reluが活性化関数
+
+model.add(Dense(3, input_dim=12))
+model.add(Activation('softmax'))
+インプット１２、アウトプット３、Softmax
+
+model.summary()
+サマリー→モデル要約を出力
+model.compile(optimizer='sgd', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+オプティマイザSDG、
+Lossはsparse_categorical_crossentropy交差エントロピー、
+（アウトプットが０、１、２のカテゴリデータなのでこれを選ぶ。
+　もしこれがOne-Hotの形式だったらcategorical_entropyなどを使う）
+性能指標としてAccuracyを選択
+＃（性能指標は，その他にもPrecision(適合率)，Recall(再現率)，F-measure(F値)などが存在）
+
+history = model.fit(x_train, d_train, batch_size=5, epochs=20, verbose=1, validation_data=(x_test, d_test))
+学習はx_train、d_trainを使う
+検証データ（精度を見る）としてx_test、d_testを使用する
+
+loss = model.evaluate(x_test, d_test, verbose=0)
+モデルを評価（Lossを表示）
+
+実行すると
+学習の結果がでてくる
+TrainのAccuracy、ValidationのAccuracy
+
+ロスのプロット→学習率が上昇しているのがわかる（学習、検証データとも）
+
+Try
+中間層の活性化関数をSigmoid
+→Accuracy96.7%まで行っている
+＃自分の環境では６３％だった・・・？
+　→何度か実行すると９０％まで行くこともあった。。
+→深い層のNWだとSigmoidでは勾配消失を起こすことがあるのでReluの方が汎化性能が高いときがある
+
+learning rateを変えてみる（0.01→0.1）
+→
+from keras.optimizers import SGD
+→インポートし無いとSGDはデフォルトの設定にしかならない！
+model.compile(optimizer=SGD(lr=0.1), loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+→収束の速度、精度上がった
+
+＃Kerasは書き方がわかりやすくて簡単
+
+
+DN077
+Keras4
+
+MNIST分類をKerasで。
+
+MNISTデータをまずはロード（これまでMNISTデータの扱いでやってきた通り）
+
+モデルの作成（３層）
+インプット７８４
+中間層１　５１２（Relu）
+中間層２　５１２（Relu）
+Softmaxで出力（１０）
+中間層のアウトプットではDropout（Rate0.2）を行っている
+
+model.compile(loss='sparse_categorical_crossentropy',
+              optimizer=Adam(lr=0.001, beta_1=0.9, beta_2=0.999, epsilon=None, decay=0.0, amsgrad=False),
+              metrics=['accuracy'])
+クロスエントロピーでLossをとる
+Optimizer Adam
+
+Fit実行
+学習状況がリアルタイムでわかる
+結構時間かかる（GPUだともっと早い）
+
+今回OneHotデータ形式（従ってLossはcategorical_entropy）
+だったが、、
+・load_mnistのone_hot_labelをFalseに変更しよう (error)
+・誤差関数をsparse_categorical_crossentropyに変更しよう
+
+・Adamの引数の値を変更しよう
+complieのlrの値を変更する
+→０．１にすると学習が逆にうまくいかなくなってる。（０．００１だとうまくいく）
+Irisのケースと逆
+
+DN078
+Keras5
+
+MNIST分類のCNNでの実装
+input_shape = (img_rows, img_cols, 1)
+inputは２８ｘ２８ｘ１とする
+
+KerasではCNNモデル実装がすでにある
+Conv2D
+MaxPooling2D
+
+モデル作成時Sequentialを用意した後に上記実装を導入すればCNNが簡単に作れる
+model.add(Conv2D(32, kernel_size=(3, 3),
+                 activation='relu',
+                 input_shape=input_shape))
+kernelサイズ：フィルターのサイズ
+32：出力チャンネル数
+→入力１チャンネル→１層目３２チャンネル→２層目６４チャンネルという構成
+model.add(Conv2D(64, (3, 3), activation='relu'))
+model.add(MaxPooling2D(pool_size=(2, 2)))
+model.add(Dropout(0.25))
+model.add(Flatten())
+→１次元に戻す
+model.add(Dense(128, activation='relu'))
+→全結合して１２８次元にする
+model.add(Dropout(0.5))
+model.add(Dense(num_classes, activation='softmax'))
+→全結合１０次元→Softmax
+model.summary()
+
+実行は時間かかるので、データを１０００に制限する
+入力さえ定義してあげればShapeは自動で計算してくれる
+
+６００００のデータだと精度９９％まで上がった
+
+model.add(Conv2D(32, kernel_size=(3, 3),
+                 activation='relu',
+                 padding=’same’　←Paddingを入れてみる
+                 input_shape=input_shape))
+↑Paddingを入れる
+
+層を増やしたければConv2Dを次々増やしていけばOK
+
+VGG16の実装
+from skimage.transform import resize
+from keras.applications import VGG16
+
+VGG１６は４８ｘ４８ｘ３のサイズが必要なので
+resize関数で２８ｘ２８→４８ｘ４８
+repeatで１→３チャンネルに増やして入力を作った
+VGG16は非常に重い
+
+Kerasで簡単に実装できる
+同様にResNetも実装できる
+
+cifar10データセットを用いた分類
+
+cifar10とは飛行機、車などのクラスごとに画像が用意されている
+画像は３２ｘ３２（ｘ３チャンネル）のサイズ６０００枚、５００００枚のトレーニングデータと
+１００００枚のテストデータ
+が各クラス揃えられている
+正解データはOneHotではない
+サンプル・・犬やトラックの画像
+
+データは０−２５５のRBGで書かれているので
+正規化を行う（NNでは入力は０−１のスケールにする必要がある？）
+x_train = x_train/255.
+x_test = x_test/255.
+
+1-hotベクトル化を行う
+d_train = to_categorical(d_train, 10)
+d_test = to_categorical(d_test, 10)
+
+ネットワーク構成は普通のCNN（これまでと構成変わらない）
+
+# モデルの保存
+model.save('./CIFAR-10.h5')
+
+また学習対象を１０００枚にして実行（時間節約）
+x_train＝x_train[1000]
+d_train＝d_train[1000]
+
+テストデータでバリデーション
+history = model.fit(x_train, d_train, epochs=20, validation_data=(x_test,d_test))
+validation_dataを追加
+
+print(model.evaluate(x_test, d_test))
+について、
+学び済みのウェイトを使う
+model.load_weights('./CIFAR-10.h5')
+model.evaluate(x_test, d_test)
+とやると過去に学んでSaveしたウエイトの評価をしてくれる
+
+学習は学習で作っておいて運用は学習済みモデルで回す
+
+NNで汎化性能がでないとき、、、、
+BatchNormalizationを加えるとよいときがある
+Kerasで実装は簡単
+
+model.add(Conv2D(32, (3, 3)))
+Convolution後に
+model.add(BatchNormalization)
+とやればOK
+from keras.layers.normalization import batchnormalization
+でインポートする必要あり
+
+DN079
+Keras6
+
+KerasでのRNN実装について
+RNN,GNU、LSTM  やLSTM2Dなどの実装が可能
+
+２進数の足し算のサンプルコード
+d_int=a_int+b_int
+
+RNNとして扱うために（？）２進数として扱っている
+それぞれ
+a_bin , b_binとしている（0/1ｘ８次の配列。）
+配列の左の要素情報が右の要素情報に繰り上がって 時系列のような情報になっている
+→RNNの例となっている
+
+モデルはシンプルである
+model.add(SimpleRNN(units=16,
+               return_sequences=True,
+               input_shape=[8, 2],
+               go_backwards=False,
+               activation='relu',
+               # dropout=0.5,
+               # recurrent_dropout=0.3,
+               # unroll = True,
+            ))
+入力Shapeは８次の配列ｘ２（aとb）
+出力はunits ８ｘ１６
+
+model.add(Dense(1, activation='sigmoid', input_shape=(-1,2)))
+Denseで１次元にしてSigmoidを通している
+最終的には８ｘ１個の答え
+
+model.compile(loss='mean_squared_error', optimizer=SGD(lr=0.1), metrics=['accuracy'])
+LossはMSE（Binary Cross Entropyでもいける）
+学習率は0.1
+
+score = model.evaluate(x_bin_test, d_bin_test.reshape(-1,8,1), verbose=0)
+学習の評価は最後だけで途中は評価しない
+
+
+DN080
+Try
+RNNの出力ノード数を128に変更
+RNNの出力活性化関数を sigmoid に変更
+RNNの出力活性化関数を tanh に変更
+最適化方法をadamに変更
+RNNの入力 Dropout を0.5に設定
+RNNの再帰 Dropout を0.3に設定
+RNNのunrollをTrueに設定
+
+model.add(SimpleRNN(units=128, #16
+               return_sequences=True,
+               input_shape=[8, 2],
+               go_backwards=False,
+               activation='tanh',
+               #activation='relu',
+               dropout=0.5,
+               recurrent_dropout=0.3,
+               unroll = True
+            ))
+# 出力層
+model.add(Dense(1, activation='sigmoid', input_shape=(-1,2)))
+model.summary()
+#model.compile(loss='mean_squared_error', optimizer=SGD(lr=0.1), metrics=['accuracy'])
+model.compile(loss='mse', optimizer='adam', metrics=['accuracy'])
+
+unit数増やす→学習率あがるが時間がかかる
+sigmoidはReluと比べて精度劣っていた（このケースでは）
+tanhは精度よかった
+最適化Adamにすると精度上がっている
+Dropoutはこの場合は急速に精度あがる感じではなかった（汎化性能が上がる分、収束のスピードは落ちる）
+
+Unrollとは
+RNNのネットワークを展開するかを決める（過去の時系列データをインプットとする？）
+→展開するとメモリ集中傾向となるが処理スピードがあがる。短い時系列に適している。
+
+学習途中で精度を確認する
+history = model.fit(x_bin, d_bin.reshape(-1, 8, 1), epochs=5, batch_size=2, validation_data(x_bin_test,d_bin_test(reshape(-1, 8, 1))))
+#追加 validation_data(x_bin_test,d_bin_test(reshape(-1, 8, 1)))
+
+Kerasでの
+GRU、LSTMの使い方
+
+ネットから持ってくる
+keras.layers.GRU(units, activation='tanh', recurrent_activation='sigmoid', use_bias=True, kernel_initializer='glorot_uniform', recurrent_initializer='orthogonal', bias_initializer='zeros', kernel_regularizer=None, recurrent_regularizer=None, bias_regularizer=None, activity_regularizer=None, kernel_constraint=None, recurrent_constraint=None, bias_constraint=None, dropout=0.0, recurrent_dropout=0.0, implementation=2, return_sequences=False, return_state=False, go_backwards=False, stateful=False, unroll=False, reset_after=False)
+
+SimpleRNNの部分を書き換えるだけでOK
+GRUはSimpleRNNよりは遅いがLSTMよりは早い
+LSTMも書き換えるだけでOK
+
+今回のケースではSimpleRNNで十分だが、
+系列の長いデータを扱うときはGRUやLSTMを使うと良い
+
+DN081
+強化学習１
+
+強化学習とは
+長期的に報酬を最大化できるように環境の中で行動を選択できるエージェントを
+作ることを目標とする機会学習の一分野
+
+→行動の結果与えられる利益（報酬）をもとに行動を決定する原理を改善していく仕組み
+→これまでに機械学習とは違った分野
+
+確認テスト
+応用できそうな分野
+→環境：顧客がWeb広告をクリックする
+　エージェント：顧客ごとに表示する広告コンテンツを決める
+　報酬：顧客のクリック
+
+回答
+　ゲーム、board game
+　エージェント：ゲームプレーヤー
+　報酬：ゲームのポイント、勝敗
+
+DN082
+強化学習２
+
+探索と利用のトレードオフ
+不完全な知識をもとに行動しながらデータを収集し最適な行動を見つけていくのが強化学習の特徴
+
+探索が不足・・・過去のデータでベストとされる行動のみ、とり続ければ他のベターな行動を見つけることができない
+利用が不足・・・未知の行動のみ取り続ければ過去の経験が活かせない
+
+両者のバランスが必要
+
+方策nをとり
+状態sとなり
+状態における価値vを受け取る
+
+方策関数n(s,a)
+行動価値関数Q(s,a)
+
+強化学習の差分
+強化学習と機械学習（教師あり/なし）
+の違い
+→目標が違う
+機械学習・・・データに含まれるパターンを発見したり過去データから何かを予測
+強化学習・・・優れた方策を見つける
+
+強化学習の歴史
+冬の時代（？）があったが、計算速度の進展により 大規模な状態を保つ場合の強化学習が可能となった
+→アルファ碁など
+また、関数近似法とQ学習を組み合わせる手法が登場した
+
+Q学習
+行動価値関数を行動するたびに更新することにより学習を進める方法
+関数近似法
+価値関数や方策関数を関数近似する手法
+
+これらにより強化学習が再度脚光を浴びるようになった
+
+行動価値関数
+・状態価値関数
+・行動価値関数
+の２種類がある
+
+状態の価値に注目したい→状態価値関数
+状態と価値を組み合わせた価値に注目したい→行動価値関数
+
+Q学習は行動価値関数を更新している
+
+方策関数
+方策ベースの強化学習手法において
+ある状態でどのような行動をとるのかの確率を与える関数 （出力が確率値）
+
+方策勾配法
+方策を再帰的に方向を更新していくモデル
+NNと似ている
+ｔ＋１回目の方策＝ｔ回目の方策 ＋（学習率e）ｘ（方策の良さを定義した方策）
+
+方策の良さを定義した方策の決め方（定義のやりかた）
+・平均報酬　（行動をとったときに生まれる価値の全平均）
+・割引報酬和　（過去になればなるほど報酬の加算する割合を減らす（減衰させる））
+
+この定義に従って
+行動価値関数Qの定義を行うと
+方策勾配定理が成り立つ
+
+例題解説
+ベルマン方程式の問題
+
+方策勾配定理は
+・状態価値関数
+・ベルマン方程式
+から導出される
+算出に対数微分法が使われている
+
+
+DN083
+論文解説
+DCGAN（Deep Convolutional Generative Adversarial Networks）
+→CNNのネットワークを使って敵対的学習を使って画像を生成する
+
+実際に存在しない画像を出力できる
+他のGANのネットワークと比べても性能がよい？
+
+潜在空間でベクトルとして表現したものからGenerator部分の画像を生成している
+→演算が可能
+例
+女性の笑顔ー普通の女性の顔＋普通の男性の顔＝男性の笑顔
+
+Generatorの生成部分ではランダムな１００個の正規分布の値を使って画像を生成
+→Discriminatorが生成した画像と実際の画像を比較
+　→作られた画像か判定する
+Dicriminator・・・正確な判定ができるよう重みを更新
+Generator・・・判定を間違わせるよう重みを更新
+
+DCGANのKeras版がある
+
+画像が大きい、画像にノイズがあったりすると生成がうまくいかない
+
+例題
+いずれもとても難しかった
+
+＃Generator,Discriminatorが十分な精度を持つようになると、両者の画像分布は一致する
+（→Dx（訓練データである確率）は0.5）
+
+Leaky　ReLU（PReLUのaを0.01としたケース）
+
+DN084
+Kaggle
+
+いろんなコンペがある
+Googleが運営
+ユーザが２００万人以上
+参加者は９−１０万人
+日本人も参加
+
+アカウント登録必要
+Research・・・研究目的のコンペ
+Featured・・・賞金を稼いで競うコンペ
+Getting Started
+Playinground
+のような初心者向けデータセットがある
+Titanic、mnistもあり
+
+Kernels・・・作業環境
+環境がない人向けに環境を提供している（あまり良い環境ではないが）
+参加者の実装内容を見ることができる
+
+最初は人のコードをみて真似してやるのがよい
+
+Discussion・・・いろんな議論、アイデアが見れる
+
+コンペの選び方
+テストデータのサイズ（億のデータだとｘ００GBのメモリがいる）
+画像だとGPUが必要
+
+スクリプトの管理について
+いろいろ試すのでごちゃごちゃになる
+
+人のKernel（ある程度精度のよい）をうまく使う
+
+いろいろなケースを試す＆Discussion＆Kernelの知見に自分のアイデアを足す
+
+上位に行くにはアンサンブルが必要になってくる
+チームでそれぞれモデルを作成
+
+DN085
+実践に繋がるアウトプット
+
+ProgateでPythonを勉強
+
+Coursera
+Udemy
+Aidemy
+
+今はKaggleの実装で勉強
+Kaggleがおすすめ（自分の位置がわかる）
